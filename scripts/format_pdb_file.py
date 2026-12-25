@@ -9,6 +9,7 @@ Format a PDB file from MolDesk to a PDB file that PDBePISA can interpret.
 import os
 import os.path
 import re
+import sys
 import pprint
 import argparse
 
@@ -30,8 +31,10 @@ def count_patterns(pattern, line, logs):
     Count the number of occurrences of a particular string.
     """
     target = re.findall(pattern, line)
-    assert len(target) <= 1, \
-        "[Warning] The line contains an unknown pattern, and the string cannot be replaced."
+    if len(target) > 1:
+        raise ValueError(
+            "[ERROR] The line contains an unknown pattern, "
+            f"and the string cannot be replaced : {line.rstrip()!r}")
 
     if len(target) == 1:
         token = "".join(target[0])
@@ -66,8 +69,9 @@ def formatter(input_moldesk, output_file, ng_words):
     count_lines = 0
     count_deletion = 0
     logs = dict()
-    with open(output_file, encoding="utf-8", mode="w") as file:
-        for line in open(input_moldesk, encoding="utf-8", mode="r"):
+    with open(output_file, encoding="utf-8", mode="w") as file, \
+            open(input_moldesk, encoding="utf-8", mode="r") as source:
+        for line in source:
 
             count_lines += 1
             if delete_lines(line, ng_words):
@@ -104,15 +108,23 @@ if __name__ == "__main__":
     basename = os.path.basename(path)
     print(f"[INFO] Input PDB file name : {basename}")
 
+    if not os.path.isfile(path):
+        sys.exit(f"[ERROR] The input PDB file does not exist : {path}")
+
     # Confirm the existence of the output file/folder
     temp = f"data/Formatted/{args.output}"
-    if not os.path.isdir(temp):
-        os.makedirs(temp)
-    filename = os.path.splitext(os.path.basename(path))[0]
+    filename = os.path.splitext(basename)[0]
     path_output = f"{temp}/{filename}_formatted.pdb"
 
-    assert not os.path.isfile(path_output), \
-        "[Warning] The input PDB file is already formatted."
+    # Already formatted files are skipped instead of raising an error, so that
+    # re-running the batch script neither overwrites existing output nor
+    # aborts the loop at the first file that has been processed before.
+    if os.path.isfile(path_output):
+        print(f"[SKIP] The input PDB file is already formatted : {path_output}")
+        print("----- END -----")
+        sys.exit(0)
+
+    os.makedirs(temp, exist_ok=True)
 
     # Format a PDB file
     NG_words = ["SSBOND"]

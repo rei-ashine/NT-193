@@ -20,7 +20,7 @@ the PISA score CSV files you want to visualize in the config file.
 ---
 ## Installing Dependencies
 All dependencies can be installed with conda.<br>
-An environment screenshot is provided :
+An environment file is provided :
 ```bash
 conda env create -f environment.yml
 ```

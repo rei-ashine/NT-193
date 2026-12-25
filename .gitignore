@@ -191,3 +191,8 @@ Temporary Items
 ### <-- For MacOS
 
 ##### <-- Template from https://github.com/github/gitignore.git
+
+### For this repository -->
+# Partial downloads left behind by sandboxed macOS applications
+*.sb-*
+### <-- For this repository

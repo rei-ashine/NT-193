@@ -13,14 +13,44 @@ import re
 import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 
 
-warnings.filterwarnings("ignore", category=RuntimeWarning)
-warnings.filterwarnings("ignore", category=UserWarning)
+# Silence only the specific deprecation messages that seaborn 0.12 emits while
+# drawing. Blanket filters on UserWarning and RuntimeWarning used to be set
+# here as well, but they also hid real problems: a missing font, for instance,
+# was substituted silently and the figures differed between machines.
 warnings.simplefilter(action='ignore', category=pd.errors.PerformanceWarning)
 
 warnings.filterwarnings("ignore", "is_categorical_dtype")
 warnings.filterwarnings("ignore", "use_inf_as_na")
+
+
+THEME_FONT = "Times New Roman"
+FALLBACK_FONTS = ("Liberation Serif", "Nimbus Roman", "DejaVu Serif")
+
+
+def resolve_font(preferred, fallbacks):
+    """
+    Return a font family that is installed on this machine.
+    """
+    available = {font.name for font in font_manager.fontManager.ttflist}
+    if preferred in available:
+        return preferred
+
+    for fallback in fallbacks:
+        if fallback in available:
+            print(f"[WARN] The font '{preferred}' is not installed. Falling back "
+                  f"to '{fallback}'. The figures will not be identical to the "
+                  "ones produced on a machine that has the preferred font.")
+            return fallback
+
+    print(f"[WARN] Neither '{preferred}' nor any fallback font is installed. "
+          "Using the matplotlib default font.")
+    return plt.rcParams["font.family"][0]
+
+
+FONT = resolve_font(THEME_FONT, FALLBACK_FONTS)
 
 
 def loader(path):
@@ -48,8 +78,7 @@ def init_figure():
     ax = plt.gca()    # <-- To avoid MatplotlibDeprecationWarning
 
     # Font
-    theme_font = "Times New Roman"
-    plt.rcParams["font.family"] = theme_font
+    plt.rcParams["font.family"] = FONT
 
     # math font
     plt.rcParams["mathtext.fontset"] = "stix"
@@ -77,7 +106,7 @@ def scatterplot(data, name, group, path):
     """
     # Initialize a figure
     fig, ax = init_figure()
-    theme_font = "Times New Roman"
+    theme_font = FONT
 
     xlabel = "Buried area\n[Å2]"
     ylabel = "ΔiG\n[kcal/mol]"

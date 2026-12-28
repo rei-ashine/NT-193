@@ -46,7 +46,7 @@ fi
 
 for filename in "${pdb_files[@]}"; do
 	folder=$(basename "${filename%/*}")
-	python scripts/format_pdb_file.py -i "${filename}" -o "${folder}"
+	python scripts/format_pdb_file.py -i "${filename}" -o "data/Formatted/${folder}"
 done
 wait
 echo

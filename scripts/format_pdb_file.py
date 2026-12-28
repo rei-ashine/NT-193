@@ -99,7 +99,7 @@ if __name__ == "__main__":
     parser.add_argument("-i", "--input", required=True,
                         help="Set the input PDB file path")
     parser.add_argument("-o", "--output", required=True,
-                        help="Set the output directory name")
+                        help="Set the output directory path")
     args = parser.parse_args()
     print("----- START -----")
 
@@ -111,8 +111,11 @@ if __name__ == "__main__":
     if not os.path.isfile(path):
         sys.exit(f"[ERROR] The input PDB file does not exist : {path}")
 
-    # Confirm the existence of the output file/folder
-    temp = f"data/Formatted/{args.output}"
+    # Confirm the existence of the output file/folder.
+    # "--output" is a directory path, as in visualize_pisa_scores.py, so that
+    # the result no longer depends on the working directory the script is
+    # started from.
+    temp = args.output
     filename = os.path.splitext(basename)[0]
     path_output = f"{temp}/{filename}_formatted.pdb"
 

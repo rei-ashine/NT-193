@@ -90,6 +90,49 @@ def init_figure():
     return fig, ax
 
 
+def build_title(name):
+    """
+    Build the figure title from the name of a PISA score CSV file.
+    """
+    prefix = re.findall("Mutate_7e5o_GlobalMinimized_(.*)", name)
+    if not prefix:
+        raise ValueError(
+            f"[ERROR] An unknown file naming convention was detected : {name}")
+
+    position = re.findall(r"([HL]\-[A-Z]{3}_[0-9]+_[A-Z]{3}|[HL]\-[A-Z]{3}_[0-9]+)", prefix[0])
+    if not position:
+        raise ValueError(
+            f"[ERROR] No mutation site was found in the file name : {name}")
+
+    chains = []
+    for i, site in enumerate(position):
+        # Check the chain name
+        if site.startswith("H-"):
+            chains.append("Heavy")
+        elif site.startswith("L-"):
+            chains.append("Light")
+        else:
+            raise ValueError(
+                f"[ERROR] An unknown chain prefix was detected : {site}")
+        # Convert to protein mutation notation
+        tmp = re.sub(r"[HL]\-", "", site)
+        tmp = tmp.split("_")
+        tmp = list(map(lambda x: x.capitalize(), tmp))
+        position[i] = "p." + "".join(tmp)
+
+    # Collect every chain the file refers to, keeping the order of appearance,
+    # so that a file holding mutations in both chains is labelled correctly
+    # instead of inheriting the chain of the last mutation site only.
+    unique_chains = list(dict.fromkeys(chains))
+    if len(unique_chains) == 1:
+        chain = f" in {unique_chains[0]} chain"
+    else:
+        chain = " in " + " and ".join(unique_chains) + " chains"
+
+    return ("Mutation of antibody residues at \n"
+            + "[ " + ", ".join(position) + " ]" + chain)
+
+
 def label_point(x, y, idx, ax):
     """
     Label each point in a scatterplot.
@@ -131,44 +174,7 @@ def scatterplot(data, name, group, path):
                     fontsize=80, title_fontsize=60, title=legend_title)
 
     # Set the title of this figure
-    prefix = re.findall("Mutate_7e5o_GlobalMinimized_(.*)", name)
-    if not prefix:
-        raise ValueError(
-            f"[ERROR] An unknown file naming convention was detected : {name}")
-
-    position = re.findall(r"([HL]\-[A-Z]{3}_[0-9]+_[A-Z]{3}|[HL]\-[A-Z]{3}_[0-9]+)", prefix[0])
-    if not position:
-        raise ValueError(
-            f"[ERROR] No mutation site was found in the file name : {name}")
-
-    chains = []
-    for i, p in enumerate(position):
-        # Check the chain name
-        if p.startswith("H-"):
-            chains.append("Heavy")
-        elif p.startswith("L-"):
-            chains.append("Light")
-        else:
-            raise ValueError(
-                f"[ERROR] An unknown chain prefix was detected : {p}")
-        # Convert to protein mutation notation
-        tmp = re.sub(r"[HL]\-", "", p)
-        tmp = tmp.split("_")
-        tmp = list(map(lambda x: x.capitalize(), tmp))
-        position[i] = "p." + "".join(tmp)
-
-    # Collect every chain the file refers to, keeping the order of appearance,
-    # so that a file holding mutations in both chains is labelled correctly
-    # instead of inheriting the chain of the last mutation site only.
-    unique_chains = list(dict.fromkeys(chains))
-    if len(unique_chains) == 1:
-        chain = f" in {unique_chains[0]} chain"
-    else:
-        chain = " in " + " and ".join(unique_chains) + " chains"
-
-    position = "[ " + ", ".join(position) + " ]"
-
-    fig_title = "Mutation of antibody residues at \n" + position + chain
+    fig_title = build_title(name)
     ax.set_title(fig_title, loc="left", fontsize=100, pad=100, fontname=theme_font)
 
     # Set axis names and axis labels

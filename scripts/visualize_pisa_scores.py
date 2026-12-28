@@ -13,14 +13,44 @@ import re
 import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 
 
-warnings.filterwarnings("ignore", category=RuntimeWarning)
-warnings.filterwarnings("ignore", category=UserWarning)
+# Silence only the specific deprecation messages that seaborn 0.12 emits while
+# drawing. Blanket filters on UserWarning and RuntimeWarning used to be set
+# here as well, but they also hid real problems: a missing font, for instance,
+# was substituted silently and the figures differed between machines.
 warnings.simplefilter(action='ignore', category=pd.errors.PerformanceWarning)
 
 warnings.filterwarnings("ignore", "is_categorical_dtype")
 warnings.filterwarnings("ignore", "use_inf_as_na")
+
+
+THEME_FONT = "Times New Roman"
+FALLBACK_FONTS = ("Liberation Serif", "Nimbus Roman", "DejaVu Serif")
+
+
+def resolve_font(preferred, fallbacks):
+    """
+    Return a font family that is installed on this machine.
+    """
+    available = {font.name for font in font_manager.fontManager.ttflist}
+    if preferred in available:
+        return preferred
+
+    for fallback in fallbacks:
+        if fallback in available:
+            print(f"[WARN] The font '{preferred}' is not installed. Falling back "
+                  f"to '{fallback}'. The figures will not be identical to the "
+                  "ones produced on a machine that has the preferred font.")
+            return fallback
+
+    print(f"[WARN] Neither '{preferred}' nor any fallback font is installed. "
+          "Using the matplotlib default font.")
+    return plt.rcParams["font.family"][0]
+
+
+FONT = resolve_font(THEME_FONT, FALLBACK_FONTS)
 
 
 def loader(path):
@@ -48,8 +78,7 @@ def init_figure():
     ax = plt.gca()    # <-- To avoid MatplotlibDeprecationWarning
 
     # Font
-    theme_font = "Times New Roman"
-    plt.rcParams["font.family"] = theme_font
+    plt.rcParams["font.family"] = FONT
 
     # math font
     plt.rcParams["mathtext.fontset"] = "stix"
@@ -59,6 +88,49 @@ def init_figure():
     plt.rcParams['ytick.direction'] = 'in'
 
     return fig, ax
+
+
+def build_title(name):
+    """
+    Build the figure title from the name of a PISA score CSV file.
+    """
+    prefix = re.findall("Mutate_7e5o_GlobalMinimized_(.*)", name)
+    if not prefix:
+        raise ValueError(
+            f"[ERROR] An unknown file naming convention was detected : {name}")
+
+    position = re.findall(r"([HL]\-[A-Z]{3}_[0-9]+_[A-Z]{3}|[HL]\-[A-Z]{3}_[0-9]+)", prefix[0])
+    if not position:
+        raise ValueError(
+            f"[ERROR] No mutation site was found in the file name : {name}")
+
+    chains = []
+    for i, site in enumerate(position):
+        # Check the chain name
+        if site.startswith("H-"):
+            chains.append("Heavy")
+        elif site.startswith("L-"):
+            chains.append("Light")
+        else:
+            raise ValueError(
+                f"[ERROR] An unknown chain prefix was detected : {site}")
+        # Convert to protein mutation notation
+        tmp = re.sub(r"[HL]\-", "", site)
+        tmp = tmp.split("_")
+        tmp = list(map(lambda x: x.capitalize(), tmp))
+        position[i] = "p." + "".join(tmp)
+
+    # Collect every chain the file refers to, keeping the order of appearance,
+    # so that a file holding mutations in both chains is labelled correctly
+    # instead of inheriting the chain of the last mutation site only.
+    unique_chains = list(dict.fromkeys(chains))
+    if len(unique_chains) == 1:
+        chain = f" in {unique_chains[0]} chain"
+    else:
+        chain = " in " + " and ".join(unique_chains) + " chains"
+
+    return ("Mutation of antibody residues at \n"
+            + "[ " + ", ".join(position) + " ]" + chain)
 
 
 def label_point(x, y, idx, ax):
@@ -77,7 +149,7 @@ def scatterplot(data, name, group, path):
     """
     # Initialize a figure
     fig, ax = init_figure()
-    theme_font = "Times New Roman"
+    theme_font = FONT
 
     xlabel = "Buried area\n[Å2]"
     ylabel = "ΔiG\n[kcal/mol]"
@@ -102,26 +174,7 @@ def scatterplot(data, name, group, path):
                     fontsize=80, title_fontsize=60, title=legend_title)
 
     # Set the title of this figure
-    position = re.findall("Mutate_7e5o_GlobalMinimized_(.*)", name)
-    position = re.findall(r"([H,L]\-[A-Z]{3}_[0-9]+_[A-Z]{3}|[H,L]\-[A-Z]{3}_[0-9]+)", position[0])
-    for i, p in enumerate(position):
-        # Check the chain name
-        if "H-" in p:
-            chain = " in Heavy chain"
-        elif "L-" in p:
-            chain = " in Light chain"
-        else:
-            assert (re.match(r"[H,L]\-", p)), \
-                "[Warning] An unknown file naming convention was detected."
-        # Convert to protein mutation notation
-        tmp = re.sub(r"[H,L]\-", "", p)
-        tmp = tmp.split("_")
-        tmp = list(map(lambda x: x.capitalize(), tmp))
-        position[i] = "p." + "".join(tmp)
-
-    position = "[ " + ", ".join(position) + " ]"
-
-    fig_title = "Mutation of antibody residues at \n" + position + chain
+    fig_title = build_title(name)
     ax.set_title(fig_title, loc="left", fontsize=100, pad=100, fontname=theme_font)
 
     # Set axis names and axis labels

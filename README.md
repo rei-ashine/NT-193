@@ -20,7 +20,7 @@ the PISA score CSV files you want to visualize in the config file.
 ---
 ## Installing Dependencies
 All dependencies can be installed with conda.<br>
-An environment screenshot is provided :
+An environment file is provided :
 ```bash
 conda env create -f environment.yml
 ```
@@ -53,6 +53,52 @@ jupyter kernelspec list
 ![image](./data/PNG/Antibody_residue_modification_protocol_20231018.png)
 
 ---
+## Source Structure
+The starting structure is PDB entry **7E5O**,<br>
+the crystal structure of the SARS-CoV-2 receptor-binding domain<br>
+in complex with antibody NT-193.<br>
+Please cite the original entry when reusing the structures in this repository.
+
+## External Tools
+The scripts here only convert file formats and draw figures.<br>
+The steps below are carried out with external tools<br>
+and are **not** reproducible from this repository alone :
+
+| Step | Tool |
+| --- | --- |
+| Structure modelling and energy minimisation | MolDesk |
+| Interface scoring (buried area, ΔiG, NHB, NSB, CSS) | PDBePISA |
+| Interface diagrams | PDBsum |
+| Structure visualisation and movies | PyMOL |
+
+The PISA score CSV files under `data/GoogleSheets` are exported from<br>
+PDBePISA results pasted into Google Sheets and tidied with<br>
+`scripts/format_pisa_data.gs`.
+
+---
+## Known Limitations
+- **Residue name of phosphotyrosine.** The mutated structures use `TYP`,
+  the name MolDesk writes, while the wwPDB Chemical Component Dictionary
+  code for O-phosphotyrosine is `PTR`. Phosphoserine, by contrast, uses the
+  standard `SEP`. The files are kept as they are because the committed PISA
+  scores were calculated from them; renaming the residue would require
+  re-running PDBePISA. Affected: `data/Formatted/H-TYR_104` and
+  `data/Formatted/H-Tyr104Met_and_H-Ser56Cys_and_H-TYR_33`, and the
+  corresponding `p.*Typ` rows in `data/GoogleSheets`.
+- **Repository size.** The PyMOL movies under `data/PyMOL/movies` are about
+  21 MB each and dominate the clone size. They are kept for the record;
+  new movies should be added as MP4 rather than GIF.
+- **Figure fonts.** The figures are drawn with Times New Roman. On a machine
+  without it the scripts fall back to another serif font and say so, so
+  figures may not be pixel-identical across machines.
+- **`config` is not tracked.** It is git-ignored, so the paths in it have to
+  be set on every clone.
+
+---
+## License
+MIT License. See [LICENSE](./LICENSE).
+
+---
 ## Directory Structure
 ```
 .
@@ -64,49 +110,29 @@ jupyter kernelspec list
 ├── commands
 │   └── PyMOL
 ├── data
-│   ├── 7E5O
-│   ├── Formatted
-│   ├── MolDesk
-│   ├── PISA
-│   ├── PNG
-│   ├── GoogleSheets
-│   ├── PDBsum
-│   └── PyMOL
+│   ├── 7E5O
+│   ├── Formatted
+│   ├── MolDesk
+│   │   └── mutations
+│   │       ├── Heavy
+│   │       └── Light
+│   ├── PISA
+│   ├── PNG
+│   ├── GoogleSheets
+│   ├── PDBsum
+│   └── PyMOL
 ├── logs
-│   ├── DUMP
-│   ├── formatting.log
-│   └── visualizing.log
+│   ├── formatting.log
+│   └── visualizing.log
 ├── scripts
-│   ├── DUMP
-│   ├── format_pdb_file.py
-│   ├── format_pisa_data.gs
-│   └── visualize_pisa_scores.py
-├── DUMP
+│   ├── format_pdb_file.py
+│   ├── format_pisa_data.gs
+│   └── visualize_pisa_scores.py
+├── .github
+│   └── workflows
+│       └── lint.yml
+├── LICENSE
 ├── config
 ├── config.sample
 └── environment.yml
-```
-
----
-## Statistics
-```
-===============================================================================
- Language            Files        Lines         Code     Comments       Blanks
-===============================================================================
- Python                  4          412          291           35           86
- Shell                   6          177          111           42           24
- Plain Text              5          246            0          201           45
- YAML                    1           24           24            0            0
--------------------------------------------------------------------------------
- Jupyter Notebooks       1            0            0            0            0
- |- Markdown             1            8            0            7            1
- |- Python               1          148          103           22           23
- (Total)                            156          103           29           24
--------------------------------------------------------------------------------
- Markdown                1           51            0           44            7
- |- BASH                 1            6            6            0            0
- (Total)                             57            6           44            7
-===============================================================================
- Total                  18          910          426          322          162
-===============================================================================
 ```

@@ -1,0 +1,59 @@
+name: Lint and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the batch scripts
+        run: shellcheck 01_format_pdb_files.sh 02_visualize_pisa_scores.sh
+
+  python:
+    name: Python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      # The versions match environment.yml, so that a failure here means the
+      # code changed rather than a dependency moving underneath it.
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install \
+            numpy==1.26.0 \
+            pandas==2.1.1 \
+            scipy==1.11.3 \
+            matplotlib==3.7.2 \
+            seaborn==0.12.2 \
+            pylint==3.3.9 \
+            pytest==8.4.2
+
+      - name: Byte-compile the scripts
+        run: |
+          python -m py_compile \
+            scripts/format_pdb_file.py \
+            scripts/visualize_pisa_scores.py
+
+      - name: Look for errors with pylint
+        run: |
+          pylint --errors-only \
+            scripts/format_pdb_file.py \
+            scripts/visualize_pisa_scores.py \
+            tests/test_scripts.py
+
+      - name: Run the tests
+        run: python -m pytest tests -q

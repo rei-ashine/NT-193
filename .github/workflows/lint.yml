@@ -24,9 +24,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # environment.yml pins Python 3.9.16, but 3.9 reached end of life in
+      # October 2025 and is no longer built for the current ubuntu-latest
+      # image, so the checks run on 3.11. That is the newest version for
+      # which every library below still publishes a wheel: matplotlib 3.7.2
+      # has none for 3.12.
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
+          python-version: '3.11'
 
       # The versions match environment.yml, so that a failure here means the
       # code changed rather than a dependency moving underneath it.
